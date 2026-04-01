@@ -37,7 +37,7 @@ class MaskEngine:
 
             for key in keys_needed:
                 if key not in self.variables:
-                    raise ValueError(f"[!] A máscara '{mask}' exige uma chave '{{{key}}}', mas nenhum dado/wordlist foi repassado via '--var {key}=...'")
+                    raise ValueError(f"[!] The mask '{mask}' requires a key '{{{key}}}'")
                 
                 lists_to_product.append(self.variables[key])
                 

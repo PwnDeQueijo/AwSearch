@@ -8,11 +8,11 @@ from modules import get_enumerator
 
 def parse_var_arg(arg: str) -> tuple[str, list[str]]:
     """
-    Trata dinamicamente a injeção do analista em linha de comando.
-    Formatos suportados [string, list, file_path]
+    Dynamically handles user injection on the command line.
+    Supported formats: [string, list, file_path]
     """
     if "=" not in arg:
-        print(f"[!] Argumento inválido em --var: '{arg}'. Use chave=valor.")
+        print(f"[!] Invalid argument in --var: '{arg}'. Use key=value.")
         sys.exit(1)
         
     key, val = arg.split("=", 1)
@@ -29,12 +29,12 @@ def parse_var_arg(arg: str) -> tuple[str, list[str]]:
     return key, [val]
 
 def read_lines(filepath: str) -> list[str]:
-    """Lê linhas de um arquivo e retorna uma lista de strings."""
+    """Reads lines from a file and returns a list of strings."""
     with open(filepath, "r", encoding="utf-8") as f:
         return [line.strip() for line in f if line.strip()]
 
 def handle_modular_help():
-    """Intercepta o help tradicional caso o usuário peça ajuda para um módulo específico."""
+    """Intercepts traditional help if the user requests help for a specific module."""
     if "-h" not in sys.argv and "--help" not in sys.argv:
         return
         
@@ -47,53 +47,53 @@ def handle_modular_help():
         
         if svc_target == "s3":
             print("AwSearch - S3 Module")
-            print("  --deep-scan        Ativa validação de N endpoints Cloud S3 (Hosted-style global e regionais) bypassando limitações nativas DNS de contas modernas.")
+            print("  --deep-scan        Activates N-endpoint S3 validation (global hosted-style and regional) bypassing native DNS limitations.")
             sys.exit(0)
             
         elif svc_target == "lambda":
             print("\nAwSearch - Lambda Module ")
-            print("  --lam-mode         [stealth|active] Estratégia de Invocação Módulo Lambda (Default: stealth)")
-            print("                       * stealth: Tenta apenas chamar Invoke(DryRun) no alvo. Gera 0 ruído Management.")
-            print("                       * active : Tenta GetFunction na API pura. Alerta a conta, mas pode dumpar metadados e env vars.")
+            print("  --lam-mode         [stealth|active] Lambda Invocation Strategy (Default: stealth)")
+            print("                       * stealth: Tries Invoke(DryRun) only. Zero Management noise.")
+            print("                       * active : Tries GetFunction API. Alerts account but can dump metadata/env vars.")
             sys.exit(0)
     except (ValueError, IndexError):
         pass 
 
 def setup_arg_parser():
-    """Configura e retorna o analisador de argumentos CLI."""
+    """Configures and returns the CLI argument parser."""
     parser = argparse.ArgumentParser(
         description="AwSearch - Cloud Asset BruteForce via Mask-Engine",
         usage="awsearch.py [options] [service] [service_options]",
         formatter_class=argparse.RawTextHelpFormatter
     )
     
-    # Flags de Máscaras
-    parser.add_argument("--masks", "-m", help="Máscara de geração de permutações ou string fixa unica (ex: '{target}-{service}-{env}')")
-    parser.add_argument("--var", "-v", action="append", default=[], help="Valor padrão que alimentará a máscara. (ex: --var target=path/to/file --var env=dev,hml)")
+    # Mask Flags
+    parser.add_argument("--masks", "-m", help="Permutation generation mask or unique fixed string (e.g., '{target}-{service}-{env}')")
+    parser.add_argument("--var", "-v", action="append", default=[], help="Default values to populate the mask (e.g., --var target=path/to/file --var env=dev,hml)")
     
-    # Flags Lazy Mode
-    parser.add_argument("--target", help="Valor de permutação genérico. O sistema usará nomes comuns de serviços e máscaras prefixadas.")
-    parser.add_argument("--service", "-s", nargs="+", help="Modulo de enumeração de serviço alvo:\n   * s3\n   * lambda", default=["s3"])
+    # Lazy Mode Flags
+    parser.add_argument("--target", help="Generic permutation value. The system will use common service names and prefixed masks.")
+    parser.add_argument("--service", "-s", nargs="+", help="Target service enumeration module:\n   * s3\n   * lambda", default=["s3"])
 
-    # Flags AWS Auth e OPSEC
-    parser.add_argument("--profile", help="Nome do perfil definido em ~/.aws/credentials (ex: profileName)")
+    # AWS Auth and OPSEC Flags
+    parser.add_argument("--profile", help="Profile name defined in ~/.aws/credentials")
     parser.add_argument("--access-key", help="AWS Access Key ID")
     parser.add_argument("--secret-key", help="AWS Secret Access Key")
     parser.add_argument("--session-token", help="AWS Session Token")
-    parser.add_argument("--region", help="Região alvo da enumeração (default: us-east-1)", default="us-east-1")
-    parser.add_argument("--threads", "-t", type=int, default=3, help="Número de threads de varredura simultânea (Default: 3)")
-    parser.add_argument("--delay-min", type=int, default=0, help="Tempo mínimo de espera entre requisições (milissegundos) (ex: 500)")
-    parser.add_argument("--delay-max", type=int, default=0, help="Tempo máximo de espera entre requisições (milisegundos) (ex: 1500)")
+    parser.add_argument("--region", help="Target enumeration region (default: us-east-1)", default="us-east-1")
+    parser.add_argument("--threads", "-t", type=int, default=3, help="Number of simultaneous threads (Default: 3)")
+    parser.add_argument("--delay-min", type=int, default=0, help="Minimum wait time between requests (ms) (e.g., 500)")
+    parser.add_argument("--delay-max", type=int, default=0, help="Maximum wait time between requests (ms) (e.g., 1500)")
     parser.add_argument("--deep-scan", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--lam-mode", choices=["stealth", "active"], default="stealth", help=argparse.SUPPRESS)
 
-    # Flags de Operação
-    parser.add_argument("--preview", nargs="?", const="all", default=False, help="Gera uma wordlist com as permutações sem atacar nenhum serviço.\nPor padrão retorna o valor diretamente no shell, caso informado um arquivo,salva os valores nesse arquivo.(ex: --preview senhas.txt)")
+    # Operation Flags
+    parser.add_argument("--preview", nargs="?", const="all", default=False, help="Generates a wordlist with permutations without attacking. Prints to shell or saves to file (e.g., --preview out.txt)")
 
     return parser.parse_args()
 
 def initialize_engine(args):
-    """Inicializa a MaskEngine com base nas variáveis e máscaras fornecidas."""
+    """Initializes the MaskEngine based on provided variables and masks."""
     variables = {}
     for var_str in args.var:
         k, values = parse_var_arg(var_str)
@@ -107,11 +107,10 @@ def initialize_engine(args):
             masks = [m.strip() for m in args.masks.split(',')]  
     else:
         if not args.target:
-            print("[!] Falha ao iniciar MaskEngine - Use '--masks' ou '--target' para gerar uma lista.")
+            print("[!] MaskEngine initialization failed - Use '--masks' or '--target' to generate a list.")
             sys.exit(1)
             
         masks = ["{target}-{service}-{env}"]
-
         if "target" not in variables:
             variables["target"] = read_lines(args.target) if os.path.isfile(args.target) else [args.target]
         if "service" not in variables:
@@ -122,11 +121,11 @@ def initialize_engine(args):
     return MaskEngine(masks=masks, variables=variables)
 
 def handle_preview(engine, args):
-    """Executa o modo de visualização caso a flag --preview tenha sido fornecida."""
+    """Executes preview mode if the --preview flag is provided."""
     if not args.preview:
         return
         
-    print(f"[*] Preview de Engine (Visualização de Máscaras):")
+    print(f"[*] Engine Preview (Permutation Visualization):")
     try:
         if args.preview == "all":
             for word in engine.generate():
@@ -136,7 +135,7 @@ def handle_preview(engine, args):
             with open(filepath, "w", encoding="utf-8") as f:
                 for word in engine.generate():
                     f.write(f"{word}\n")
-            print(f"[*] Preview completo salvo com sucesso em: {filepath}")
+            print(f"[*] Preview saved successfully to: {filepath}")
     except ValueError as e:
         print(str(e))
         sys.exit(1)
@@ -144,14 +143,14 @@ def handle_preview(engine, args):
     sys.exit(0)
 
 def validate_auth_args(args):
-    """Garante que o usuário forneceu algum método de autenticação AWS."""
+    """Ensures the user provided an AWS authentication method."""
     if not args.profile and not (args.access_key and args.secret_key):
-        print("\n[!] Uma forma de autenticação é necessária.")
-        print("Use a flag '--profile [seu-perfil]' ou o par '--access-key / --secret-key'")
+        print("\n[!] An authentication method is required.")
+        print("Use flag '--profile [name]' or key pair '--access-key / --secret-key'")
         sys.exit(1)
 
 def setup_aws_context(args):
-    """Configura o middleware de comunicação com a AWS."""
+    """Configures the AWS communication middleware."""
     try:
         aws_ctx = AWSContext(
             profile_name=args.profile,
@@ -165,48 +164,48 @@ def setup_aws_context(args):
             lam_mode=args.lam_mode
         )
 
-        print("[*] SDK Configurado com sucesso")
+        print("[*] SDK Configured successfully")
 
         if args.delay_min or args.delay_max:
-            print(f"[*] Jitter ativado ({args.delay_min} - {args.delay_max} ms)")
+            print(f"[*] Jitter enabled ({args.delay_min} - {args.delay_max} ms)")
         return aws_ctx
     except Exception as e:
         print(str(e))
         sys.exit(1)
 
 def load_active_modules(args, aws_ctx):
-    """Carrega e valida as permissões de cada serviço solicitado."""
+    """Loads and validates permissions for each requested service."""
     active_enumerators = []
     
     for svc in args.service:
         try:
             enum_instance = get_enumerator(svc, aws_ctx)
             enum_instance.validate_permissions()
-            print(f"[*] Módulo {svc.upper()} carregado com sucesso")
+            print(f"[*] Module {svc.upper()} loaded successfully")
             active_enumerators.append((svc, enum_instance))
         except RuntimeError as e:
-            print(f"[!] Ignorando o módulo {svc.upper()} - {str(e)}")
+            print(f"[!] Ignoring module {svc.upper()} - {str(e)}")
         except ValueError as e:
             print(str(e))
             sys.exit(1)
             
     if not active_enumerators:
-        print("\n[!] Nenhum módulo foi carregado com sucesso.")
+        print("\n[!] No modules were loaded successfully.")
         sys.exit(1)
             
-    sobreviventes = [s for s, _ in active_enumerators]
-    print(f"[*] Módulos Ativos ({len(active_enumerators)}): {', '.join(sobreviventes)}")  
+    names = [s for s, _ in active_enumerators]
+    print(f"[*] Active Modules ({len(active_enumerators)}): {', '.join(names)}")  
     return active_enumerators
 
 def execute_scan(engine, active_enumerators, threads):
-    """Gerencia a execução paralela das threads de enumeração."""
+    """Manages parallel execution of enumeration threads."""
     def worker_enum(w: str):
         res = []
         for svc_name, enumerator in active_enumerators:
             res.append((svc_name, enumerator.enumerate(w)))
         return w, res
 
-    print(f"[*] Iniciando disparo [{threads} Threads]")
+    print(f"[*] Starting scan [{threads} Threads]")
     
     try:
         count = 0
@@ -235,20 +234,20 @@ def execute_scan(engine, active_enumerators, threads):
                     try:
                         w, results = future.result()
                         for svc_name, result in results:
-                            if "Inexistente" not in result['status']:
+                            if "Not Found" not in result['status'] and "Inexistente" not in result['status']:
                                 sys.stdout.write("\r" + " " * 50 + "\r")
                                 print(f"[+] ({svc_name.upper()}) {result['target']}")
                     except Exception:
                         pass
-
-        print(f"\n[*] Fim do Reconhecimento. Total de permutações testadas: {count}")
+                        
+        print(f"\n[*] Reconnaissance finished. Total tested permutations: {count}")
 
     except KeyboardInterrupt:
-        print(f"\n\n[!] Execução interrompida (Ctrl-C).")
+        print(f"\n\n[!] Execution interrupted (Ctrl-C).")
         sys.exit(0)
 
 def main():
-    """Ponto de entrada principal que orquestra o fluxo da ferramenta."""
+    """Main entry point orcherstrating the tool flow."""
     handle_modular_help()
     args = setup_arg_parser()
 

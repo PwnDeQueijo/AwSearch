@@ -17,7 +17,7 @@ class AWSContext:
         self._validate_sts()
 
     def _init_session(self, profile, akia, secret, token, region):
-        """Inicializa a sessão Boto3 com as credenciais fornecidas."""
+        """Initializes the Boto3 session with provided credentials."""
         try:
             if akia and secret:
                 self.session = boto3.Session(
@@ -32,33 +32,33 @@ class AWSContext:
                 self.session = boto3.Session(region_name=region)
             
             if self.session.get_credentials() is None:
-                raise RuntimeError("Chaves AWS Inválidas ou Inexistentes")
+                raise RuntimeError("[!] Invalid or Missing AWS Keys")
         except Exception as e:
-            raise RuntimeError(f"Erro ao instanciar sessão: {str(e)}")
+            raise RuntimeError(f"[!] Error instantiating session: {str(e)}")
 
     def _apply_stealth_hooks(self):
-        """Registra hooks no botocore para ofuscar cabeçalhos de rede."""
+        """Registers hooks in botocore to obfuscate network headers."""
         self.session.events.register('request-created.*', self._inject_stealth_headers)
 
     def _inject_stealth_headers(self, request, **kwargs):
-        """Injeta User-Agent spoofado em cada requisição de saída."""
+        """Injects spoofed User-Agent in every outgoing request."""
         request.headers['User-Agent'] = self.spoofed_user_agent
 
     def _validate_sts(self):
-        """Valida se a identidade da credencial é aceita pela AWS."""
+        """Validates if the credential identity is accepted by AWS."""
         try:
             sts = self.client('sts')
             sts.get_caller_identity()
         except Exception as e:
-            raise RuntimeError(f"[!] Falha na validação STS: {str(e)}")
+            raise RuntimeError(f"[!] STS validation failed: {str(e)}")
 
     def jitter(self):
-        """Aplica um atraso randômico entre requisições para evitar detecção."""
+        """Applies a random delay between requests to avoid detection."""
         if self.delay_max == 0:
             return
 
         if self.delay_min >= self.delay_max:
-            print(f"[!] Erro: Intervalo de delay inválido. Jitter desativado.")
+            print(f"[!] Error: Invalid delay interval. Jitter disabled.")
             self.delay_max = 0
             return
 
@@ -66,7 +66,7 @@ class AWSContext:
         time.sleep(sleep_time_ms / 1000.0)
 
     def client(self, service_name: str):
-        """Fábrica de clientes boto3 com configuração de ofuscação integrada."""
+        """Boto3 client factory with integrated obfuscation config."""
         boto_config = Config(
             retries=dict(max_attempts=5),
             user_agent=self.spoofed_user_agent

@@ -1,12 +1,10 @@
 # AwSearch
 
-Ferramenta de enumeração e brute force de ativos AWS para cenários de **Assumed Breach** e **Pentest**. Realiza reconhecimento de recursos Cloud (S3, Lambda) através de ataques de dicionário e permutações de nomes, utilizando credenciais para validar existência e nível de acesso.
-
-Desenvolvida com foco em **OPSEC** — camuflagem de User-Agent, Jitter anti-WAF e validação de permissões pré-execução para eliminar falsos positivos.
+AWS asset enumeration and brute-force tool for **Assumed Breach** and **Pentesting** scenarios. It performs reconnaissance of Cloud resources through dictionary attacks and name permutations, using credentials to validate existence and access levels.
 
 ---
 
-## Instalação
+## Installation
 
 ```bash
 git clone <repo-url> && cd Heavy-cloud
@@ -15,88 +13,82 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Uso Rápido
+## Quick Start
 
 ```bash
-# Enumeração S3 com máscara customizada
-python3 awsearch.py -m "{empresa}-{ambiente}" \
-    --var empresa=acme --var ambiente=dev,stg,prod \
-    --service s3 --profile meu_perfil
+# S3 Enumeration with custom mask
+python3 awsearch.py -m "{company}-{env}" \
+    --var company=acme --var env=dev,stg,prod \
+    --service s3 --profile my_profile
 
-# Enumeração Lambda (modo furtivo)
-python3 awsearch.py -m "{projeto}-{ambiente}-api" \
-    --var projeto=site,portal --var ambiente=dev \
-    --service lambda --profile meu_perfil
+# Lambda Enumeration (Stealth mode)
+python3 awsearch.py -m "{project}-{env}-api" \
+    --var project=site,portal --var env=dev \
+    --service lambda --profile my_profile
 
-# Multi-serviço simultâneo
-python3 awsearch.py -m "{alvo}-{env}" \
-    --var alvo=crm,erp --var env=dev,prod \
-    --service s3 lambda --threads 10 --profile meu_perfil
+# Simultaneous multi-service enumeration
+python3 awsearch.py -m "{target}-{env}" \
+    --var target=crm,erp --var env=dev,prod \
+    --service s3 lambda --threads 10 --profile my_profile
 
-# Preview de wordlist (sem atacar)
-python3 awsearch.py -m "{alvo}-{env}" \
-    --var alvo=rh,ti --var env=dev,prod --preview
+# Wordlist preview (No attack)
+python3 awsearch.py -m "{target}-{env}" \
+    --var target=hr,it --var env=dev,prod --preview
 ```
 
 ## Flags
 
-### Geração de Wordlist (Mask Engine)
+### Wordlist Generation (Mask Engine)
 
-| Flag | Descrição |
+| Flag | Description |
 |---|---|
-| `-m`, `--masks` | Máscara de geração de permutações (ex: `{target}-{env}`) |
-| `-v`, `--var` | Valores que alimentam a máscara (ex: `--var env=dev,hml` ou `--var app=lista.txt`) |
-| `--target` | Ativa modo simplificado com máscaras e sufixos internos pré-definidos |
-| `--preview` | Gera a wordlist sem atacar. Imprime no shell ou salva em arquivo (ex: `--preview saida.txt`) |
+| `-m`, `--masks` | Mask for permutation generation (e.g., `{target}-{env}`) |
+| `-v`, `--var` | Values to populate the mask (e.g., `--var env=dev,hml` or `--var app=list.txt`) |
+| `--target` | Activates simplified mode with internal pre-defined masks and suffixes |
+| `--preview` | Generates wordlist without attacking. Prints to shell or saves to file (e.g., `--preview out.txt`) |
 
-### Módulos de Serviço
+### Service Modules
 
-| Flag | Descrição |
+| Flag | Description |
 |---|---|
-| `-s`, `--service` | Módulos de enumeração: `s3`, `lambda` |
+| `-s`, `--service` | Enumeration modules: `s3`, `lambda` |
 
-Help específico por módulo:
+Module-specific help:
 ```bash
 python3 awsearch.py --service s3 -h
 python3 awsearch.py --service lambda -h
 ```
 
-### Autenticação AWS
+### AWS Authentication
 
-| Flag | Descrição |
+| Flag | Description |
 |---|---|
-| `--profile` | Perfil em `~/.aws/credentials` (ex: `--profile pentest`) |
+| `--profile` | Profile name in `~/.aws/credentials` (e.g., `--profile pentest`) |
 | `--access-key` | AWS Access Key ID |
 | `--secret-key` | AWS Secret Access Key |
 | `--session-token` | AWS Session Token (STS / Assumed Roles) |
-| `--region` | Região alvo (default: `us-east-1`) |
+| `--region` | Target region (default: `us-east-1`) |
 
-### Performance e OPSEC
+### Performance and OPSEC
 
-| Flag | Descrição |
+| Flag | Description |
 |---|---|
-| `-t`, `--threads` | Threads simultâneas (default: 3) |
-| `--delay-min` | Atraso mínimo entre requisições em ms (ex: `500`) |
-| `--delay-max` | Atraso máximo entre requisições em ms (ex: `1500`) |
+| `-t`, `--threads` | Simultaneous threads (default: 3) |
+| `--delay-min` | Minimum delay between requests in ms (e.g., `500`) |
+| `--delay-max` | Maximum delay between requests in ms (e.g., `1500`) |
 
-## Módulos
+## Modules
 
 ### S3
-Enumeração híbrida em dois tempos: resolução DNS passiva (anônima, sem CloudTrail) seguida de validação ativa via Boto3 autenticado apenas para alvos confirmados.
+Hybrid two-step enumeration: passive DNS resolution (anonymous, no CloudTrail logs) followed by active Boto3 validation for confirmed targets.
 
-Flag específica:
-- `--deep-scan` — Valida múltiplos endpoints regionais e path-style.
+Specific flag:
+- `--deep-scan` — Validates multiple regional and path-style endpoints.
 
 ### Lambda
-Enumeração via Data Plane (`Invoke DryRun`) ou Control Plane (`GetFunction`). Valida permissões automaticamente antes da varredura para eliminar falsos positivos.
+Enumeration via Data Plane (`Invoke DryRun`) or Control Plane (`GetFunction`). Automatically validates permissions before scanning to eliminate false positives.
 
-Flag específica:
-- `--lam-mode [stealth|active]` — Stealth usa `Invoke(DryRun)` sem ruído no CloudTrail. Active tenta `GetFunction` para extrair metadados (Runtime, Handler, EnvVars).
+Specific flag:
+- `--lam-mode [stealth|active]` — Stealth uses `Invoke(DryRun)` with no Management events. Active tries `GetFunction` to extract metadata (Runtime, Handler, EnvVars).
 
-Se o modo Active não possuir permissão de `GetFunction`, o sistema faz **downgrade automático** para Stealth.
-
-## Requisitos
-
-- Python 3.10+
-- Credenciais AWS válidas (via `--profile` ou `--access-key`/`--secret-key`)
-- Dependências: `boto3`, `botocore`, `requests` (ver `requirements.txt`)
+If Active mode lacks `GetFunction` permissions, the system performs an **automatic downgrade** to Stealth.

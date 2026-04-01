@@ -4,21 +4,21 @@ import urllib3
 from botocore.exceptions import ClientError
 from modules.base import BaseEnumerator
 
-# Silencia warnings de certificados (uso de proxies/interceptors)
+# Suppresses TLS/SSL warnings for local proxies
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 class S3Enumerator(BaseEnumerator):
     """
-    Módulo de enumeração S3 com abordagem híbrida: DNS Passivo -> Boto3 Ativo.
-    Minimiza o ruído em logs da AWS ao descartar alvos inexistentes via DNS.
+    S3 enumeration module with hybrid approach: Passive DNS -> Active Boto3.
+    Minimizes noise in AWS logs by discarding non-existent targets via DNS.
     """
     def __init__(self, aws_context):
         super().__init__(aws_context)
         self.s3_client = self.ctx.client('s3')
 
     def _passive_dns_check(self, bucket_name: str) -> bool:
-        """Sonda a existência do bucket via camada DNS/HTTP anônima."""
-        # Regra de nomenclatura S3: apenas minúsculas, números e hifens/pontos.
+        """Probes for bucket existence via anonymous DNS/HTTP layer."""
+        # S3 naming rule: only lowercase, numbers, hyphens/dots.
         if not re.match(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", bucket_name):
             return False
             
@@ -31,7 +31,7 @@ class S3Enumerator(BaseEnumerator):
             
         for url in endpoints:
             try:
-                # HEAD anônimo não gera log no CloudTrail do alvo (apenas Server Access Logs if enabled)
+                # Anonymous HEAD doesn't log to CloudTrail (only Server Access Logs)
                 r = requests.head(url, timeout=2, verify=False, allow_redirects=True)
                 if r.status_code != 404:
                     return True
@@ -40,29 +40,29 @@ class S3Enumerator(BaseEnumerator):
         return False
 
     def enumerate(self, word: str) -> dict:
-        """Realiza a enumeração completa do alvo."""
+        """Performs full enumeration for the target."""
         if not self._passive_dns_check(word):
-            return {"target": word, "status": "Inexistente", "metadata": {}}
+            return {"target": word, "status": "Not Found", "metadata": {}}
 
-        # O bucket existe. Agora usamos credenciais para validar o nível de acesso.
+        # Bucket exists. Now use credentials to validate access level.
         self.ctx.jitter()
         
         metadata = {"type": "S3", "access": "Private"}
-        status = "Bloqueado (403)"
+        status = "Forbidden (403)"
         
         try:
             self.s3_client.head_bucket(Bucket=word)
             metadata["access"] = "Public/Authorized"
-            status = "Aberto/Acessível"
+            status = "Open/Accessible"
         except ClientError as e:
             code = e.response.get('Error', {}).get('Code', 'Unknown')
             if code == '404':
-                status = "Inexistente (404)"
+                status = "Not Found (404)"
             elif code == '400':
-                status = "Existente (Região Mismatch/400)"
+                status = "Found (Region Mismatch/400)"
 
         return {"target": word, "status": status, "metadata": metadata}
 
     def validate_permissions(self):
-        """S3 não requer validação prévia de IAM para enumeração básica."""
+        """S3 doesn't require pre-validation for basic enumeration."""
         pass
